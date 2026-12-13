@@ -20,6 +20,7 @@
 <section class="card" id="bank" hidden><h2>График из банка</h2><p class="small" id="bankNote"></p>
 <details><summary>Плановые платежи</summary><ul id="bankFuture" class="bank-list"></ul></details>
 <details><summary>Совершённые платежи</summary><ul id="bankPast" class="bank-list"></ul></details></section>
+<section class="card" id="actualEffect" aria-labelledby="actualEffectTitle" hidden><h2 id="actualEffectTitle">Что дали внесённые досрочные</h2><div id="actualEffectBody" aria-live="polite"></div></section>
 <section class="card" aria-labelledby="calcTitle"><h2 id="calcTitle">Что даст досрочный взнос</h2><p class="small">Сценарий «сократить срок»: обязательный платёж не меняется. Никаких переводов или заявок в банк.</p>
 <form id="scenarios"><div class="grid"><label>Доплата каждый месяц, ₽<input name="monthly" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label><label>Разово с ближайшим платежом, ₽<input name="once" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label></div>
 <div class="chips">
@@ -148,6 +149,37 @@ function showScenarios(){
  if(base&&alt&&(m||n)&&c.balance>0)target.append(make('p','Примерная экономия: '+(base.months-alt.months)+' мес. и '+money(Math.max(0,base.interest-alt.interest))+' процентов.'));
  if(c.balance>0){const list=make('ul',undefined,'signals');for(const t of [60,24]){const e=bank?bankNeeded(c,t):needed(c,t);list.append(make('li','Цель '+(t===60?'5 лет':'2 года')+': '+(e>0?'ориентир по доплате '+money(e)+' в месяц':'текущего платежа ориентировочно достаточно')+' без разового взноса.'))}target.append(list)}
 }
+function renderActualEffect(c,active){
+ const card=$('#actualEffect'),out=$('#actualEffectBody');
+ const principal=active.filter(e=>e.kind==='extra').reduce((n,e)=>n+cents(e.principal),0);
+ card.hidden=!c||principal<=0;out.replaceChildren();if(card.hidden)return;
+ out.append(make('p','В основной долг досрочно: '+money(principal/100)+'.','small'));
+ // The same remaining calendar and regular payment are used on both sides.
+ let reference={...c,balance:(cents(c.balance)+principal)/100};
+ if(!c.balance){
+  const lastRegular=active.filter(e=>e.kind==='regular').at(-1);
+  if(lastRegular?.next===null){
+   const rows=model.bank?.future;
+   const index=rows?.findIndex(r=>r[0]===lastRegular.scheduled)??-1;
+   if(index>=0&&rows[index+1])reference={...reference,due:rows[index+1][0],payment:rows[index+1][1]};
+  }else if(lastRegular)reference.due=lastRegular.next||'';
+  else reference.due=model.config.due;
+ }
+ const canUseBank=reference.rate===null&&byBank(reference);
+ const calc=canUseBank?bankSim:reference.rate!==null&&reference.payment>0?simulate:null;
+ const before=calc?.(reference);
+ const after=c.balance>0?calc?.(c):{months:0,interest:0};
+ if(!before||!after){
+  out.append(make('p','По имеющимся данным не получается оценить экономию. Сверьте новый график в банке.','small'));return;
+ }
+ const months=before.months-after.months, saved=Math.max(0,cents(before.interest)-cents(after.interest))/100;
+ const grid=make('div',undefined,'results');out.append(grid);
+ for(const [label,value] of [['Срок короче на',months+' мес.'],['Экономия будущих процентов',money(saved)]]){
+  const tile=make('article',undefined,'result best');tile.append(make('h3',label),make('strong',value));grid.append(tile);
+ }
+ if(before.date&&(after.date||!c.balance))out.append(make('p','Без досрочных: '+fmtDate(before.date)+' · '+(after.date?'с досрочными: '+fmtDate(after.date):'по учёту закрыто: '+fmtDate(c.asof))+'.','small'));
+ out.append(make('p','Оценка на текущую дату при прежнем обязательном платеже и без новых досрочных. Уже уплаченные проценты и комиссии не входят. Точная дата и суммы — в новом графике банка.','small'));
+}
 function draw(){
  const c=currentConfig();const active=activeEntries();
  $('#balanceView').textContent=c?money(c.balance):'—';
@@ -167,7 +199,7 @@ function draw(){
   li.append(info,btn);rows.append(li);
  }
  $('#totals').textContent=ordered.length?'В журнале: по графику '+money(regular/100)+' · досрочно '+money(extra/100)+'.':'Пока платежей в журнале нет.';
- showScenarios();journalFields();renderBank();
+ renderActualEffect(c,active);showScenarios();journalFields();renderBank();
 }
 function loadForm(){
  const c=model.config;for(const name of ['balance','rate','payment','due','asof'])$('#settings').elements[name].value=c?.[name]??'';
