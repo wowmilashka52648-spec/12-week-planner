@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Ипотека · семейный трекер</title>
+<style>
+:root{--ink:#17283b;--muted:#526376;--paper:#eef3f6;--card:#fff;--line:#dce5eb;--nav:#102d42;--mint:#c9f1e4;--green:#00604f;--shadow:0 12px 30px #17375110}*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}main{width:min(100% - 28px,840px);margin:26px auto 52px}header{background:var(--nav);color:#fff;border-radius:26px;padding:24px;box-shadow:var(--shadow);overflow:hidden}header p{margin:0;color:#d4e4eb}h1{font-size:clamp(34px,8vw,60px);margin:2px 0 3px;letter-spacing:-.05em;line-height:1.04}header .deck{margin:10px 0 23px}.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:750}.summary,.grid,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summary article{padding:10px 13px;border:1px solid #ffffff36;border-radius:14px}.summary strong{display:block;color:#e3fcf4;font-size:clamp(17px,5vw,25px);overflow-wrap:anywhere}.summary small{color:#d4e4eb}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:14px;padding:19px;box-shadow:var(--shadow)}h2{font-size:23px;margin:0 0 4px;line-height:1.25}h3{margin:0 0 5px;font-size:16px}.small{font-size:14px;color:var(--muted);margin:5px 0 12px}label{display:block;font-weight:650;font-size:14px;color:var(--ink)}input,select{width:100%;margin-top:4px;padding:9px;min-height:44px;border:1px solid #aebfcb;border-radius:9px;background:#fff;color:var(--ink);font:inherit}input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid #087c67;outline-offset:2px}button{font:650 14px/1.2 system-ui,sans-serif;min-height:42px;border:1px solid #afc7c9;border-radius:10px;background:#f7fbfa;color:#064c40;padding:7px 12px;cursor:pointer}button.primary{background:#086453;color:#fff;border-color:#086453}.actions,.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.pill{background:var(--mint);border:0}.group{margin:14px 0}.result{border-radius:14px;padding:11px;background:#f2f7f9;overflow-wrap:anywhere}.result strong{display:block;font-size:21px}.result.best{background:#dbf4eb}.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.history{list-style:none;padding:0;margin:13px 0 0}.history li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.history b{display:block;overflow-wrap:anywhere}.danger{color:#913635;background:white}.badge{display:inline-block;background:var(--mint);color:#064c40;padding:3px 8px;border-radius:8px}.status{min-height:1.5em;margin:8px 0;color:#005947}.status:empty,#backupStatus:empty{display:none}summary{cursor:pointer;font-weight:750}.signals{position:relative;margin:10px 0 0;padding:0 0 0 19px}.signals li{margin:4px 0}.privacy{margin:16px 3px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:365px){main{width:calc(100% - 18px);margin-top:10px}header,.card{padding:14px}.grid,.results{grid-template-columns:1fr}.summary article{padding:8px}}
+.bank-list{list-style:none;padding:0;max-height:440px;overflow:auto}.bank-list li{padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.bank-list li strong{display:block}
+</style></head>
+<body><main>
+<header><p class="eyebrow">Семейный трекер</p><h1>Ипотека</h1><p class="deck">Фактические платежи отдельно. Планы досрочного погашения отдельно.</p>
+<div class="summary"><article><small>Остаток по выписке</small><strong id="balanceView">—</strong><small id="asofView">Внесите данные банка</small></article><article><small>Следующий платёж</small><strong id="paymentView">—</strong><small id="dueView">Дата не указана</small></article></div></header>
+<section class="card"><details id="setup"><summary>Данные из банковского приложения</summary>
+<p class="small">Без номера договора, карты и ФИО. Платёж укажите без страховки и комиссий: только тело кредита и проценты.</p>
+<form id="settings"><div class="grid">
+<label>Остаток основного долга, ₽<input name="balance" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" required></label>
+<label>Ставка годовых, %<input name="rate" type="number" inputmode="decimal" min="0" max="100" step=".01" placeholder="Не указана в PDF"></label>
+<label>Ежемесячный платёж, ₽<input name="payment" type="number" inputmode="decimal" min=".01" max="1000000000" step=".01" required></label>
+<label>Дата следующего платежа<input name="due" type="date"></label>
+<label>Дата, на которую указан остаток<input name="asof" type="date"></label></div>
+<div class="actions"><button type="submit" class="primary">Сохранить данные</button></div></form></details><div class="status" id="settingsStatus" role="status"></div></section>
+<section class="card" id="importCard"><h2>Подключить семейный график</h2><p class="small">Выберите отдельный файл с данными ипотеки. Он сохранится в приложении на этом устройстве, без отправки на сервер.</p><button id="loadBank" type="button" class="primary">Загрузить график или копию</button><div class="status" id="firstStatus" role="status"></div></section>
+<section class="card" id="bank" hidden><h2>График из банка</h2><p class="small" id="bankNote"></p>
+<details><summary>Плановые платежи</summary><ul id="bankFuture" class="bank-list"></ul></details>
+<details><summary>Совершённые платежи</summary><ul id="bankPast" class="bank-list"></ul></details></section>
+<section class="card" aria-labelledby="calcTitle"><h2 id="calcTitle">Что даст досрочный взнос</h2><p class="small">Сценарий «сократить срок»: обязательный платёж не меняется. Никаких переводов или заявок в банк.</p>
+<form id="scenarios"><div class="grid"><label>Доплата каждый месяц, ₽<input name="monthly" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label><label>Разово с ближайшим платежом, ₽<input name="once" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label></div>
+<div class="chips">
+<button type="button" class="pill" data-monthly="0" data-once="0">Без доплат</button>
+<button type="button" class="pill" data-monthly="10000" data-once="0">+10 000 ₽/мес.</button>
+<button type="button" class="pill" data-monthly="0" data-once="500000">500 000 ₽ разово</button>
+<button type="button" class="pill" data-monthly="0" data-once="1000000">1 млн ₽ разово</button>
+</div><div class="actions"><button type="submit" class="primary">Сравнить</button></div></form>
+<div id="results" class="group" aria-live="polite">Заполните остаток, ставку и платёж, чтобы увидеть сравнение.</div>
+<p class="small">Оценка с сокращением срока. При расчёте по PDF проценты каждого периода пересчитываются пропорционально остатку долга; комиссии не входят в экономию. Если внесли свою ставку и изменили данные, используется приближённая месячная модель. Фактический результат сверяйте с банком.</p>
+</section>
+<section class="card" aria-labelledby="journalTitle"><h2 id="journalTitle">Журнал платежей</h2><p class="small">Добавляйте только то, что реально списалось. Журнал не меняет остаток долга автоматически: его обновляйте по выписке.</p>
+<form id="journal"><div class="grid"><label>Дата платежа<input name="date" type="date" required></label><label>Сумма, ₽<input name="amount" type="number" min=".01" max="1000000000" step=".01" inputmode="decimal" required></label><label>Тип платежа<select name="kind"><option value="regular">По графику</option><option value="extra">Досрочный</option></select></label></div><div class="actions"><button type="submit" class="primary">Добавить платёж</button></div></form>
+<div id="journalStatus" class="status" role="status"></div><p id="totals" class="small"></p><ul id="rows" class="history"></ul></section>
+<div class="privacy"><strong>Данные на этом устройстве.</strong> Трекер не подключён к банку, не отправляет записи на сервер и не синхронизируется между устройствами. В браузере сохраняется локальная копия; сохраните файл-резерв, прежде чем менять устройство или очистить данные браузера.
+<div class="actions"><button type="button" id="backup">Скачать резервную копию</button><button type="button" id="restore">Загрузить копию</button><input id="importer" type="file" accept=".json,application/json" hidden></div><p id="backupStatus" role="status"></p></div>
+</main><script>
+'use strict';
+const KEY='mortgage-telegram-local-v1', $=s=>document.querySelector(s), rub=new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',maximumFractionDigits:2}), money=n=>rub.format(n);
+const fmtDate=s=>{if(!s)return '';return new Intl.DateTimeFormat('ru-RU',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(s+'T00:00:00Z'))};
+const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&Number.isFinite(Date.parse(s+'T00:00:00Z'))&&new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
+const localToday=()=>new Date().toLocaleDateString('sv-SE');
+const bounds=(v,a,b)=>typeof v==='number'&&Number.isFinite(v)&&v>=a&&v<=b;
+const rubles=v=>bounds(v,0,1e9);
+const cfgOK=c=>c&&rubles(c.balance)&&(c.rate===null||bounds(c.rate,0,100))&&bounds(c.payment,.01,1e9)&&(!c.due||validDate(c.due))&&(!c.asof||validDate(c.asof));
+const entryOK=e=>e&&typeof e.id==='string'&&/^[a-zA-Z0-9-]{1,90}$/.test(e.id)&&validDate(e.date)&&bounds(e.amount,.01,1e9)&&['regular','extra'].includes(e.kind);
+const bankOK=b=>{
+ if(!b||!Array.isArray(b.past)||!Array.isArray(b.future)||b.past.length<1||b.future.length<1||b.past.length>2000||b.future.length>1200)return false;
+ const cents=n=>Math.round(n*100);
+ const rows=a=>a.every((r,i)=>Array.isArray(r)&&r.length===6&&validDate(r[0])&&(!i||r[0]>=a[i-1][0])&&r.slice(1).every(rubles)&&cents(r[1])===cents(r[2])+cents(r[3]));
+ if(!rows(b.past)||!rows(b.future))return false;
+ let left=cents(b.past.at(-1)[5]);if(b.future[0][0]<=b.past.at(-1)[0])return false;
+ for(const r of b.future){left-=cents(r[3]);if(left!==cents(r[5]))return false}
+ return left===0;
+};
+const stateOK=s=>s?.version===1&&(s.config===null||cfgOK(s.config))&&(!s.bank||bankOK(s.bank))&&Array.isArray(s.entries)&&s.entries.length<=10000&&s.entries.every(entryOK)&&new Set(s.entries.map(e=>e.id)).size===s.entries.length;
+let model={version:1,config:null,entries:[],bank:null};try{const cached=JSON.parse(localStorage.getItem(KEY));if(stateOK(cached))model=cached}catch{}
+function save(next,el){
+ try{localStorage.setItem(KEY,JSON.stringify(next));model=next;return true}
+ catch{el.textContent='Не удалось сохранить в этом браузере. Предыдущие данные не менялись.';return false}
+}
+const cents=n=>Math.round(n*100);
+function simulate(c,monthly=0,once=0){
+ let left=cents(c.balance), interest=0;const rate=c.rate/1200, regular=cents(c.payment), extra=cents(monthly), first=cents(once);
+ if(left===0)return {months:0,interest:0};
+ for(let months=1;months<=1200;months++){
+  const cost=Math.round(left*rate), pay=Math.min(left+cost,regular+extra+(months===1?first:0));
+  interest+=cost;left+=cost-pay;
+  if(left<=0)return {months,interest:interest/100};
+  if(months>1&&pay<=cost)return null;
+ }
+ return null;
+}
+function needed(c,months){
+ if(c.balance===0)return 0;const i=c.rate/1200;
+ return Math.max(0,Math.ceil(100*(i===0?c.balance/months:c.balance*i/(-Math.expm1(-months*Math.log1p(i)))))/100-c.payment);
+}
+const bankInitial=()=>model.bank?{balance:model.bank.past.at(-1)[5],payment:model.bank.future[0][1],due:model.bank.future[0][0],asof:model.bank.past.at(-1)[0]}:null;
+const byBank=c=>{const b=bankInitial();return !!b&&!!c&&c.balance===b.balance&&c.payment===b.payment&&c.due===b.due&&c.asof===b.asof};
+function bankSim(monthly=0,once=0,limit=model.bank.future.length){
+ const BANK=model.bank,initial=bankInitial();
+ let balance=cents(initial.balance), original=balance, interest=0;
+ for(let i=0;i<Math.min(limit,BANK.future.length);i++){
+  const row=BANK.future[i];const periodic=original?cents(row[2])/original:0;
+  const cost=Math.round(balance*periodic), maxPay=cents(initial.payment)+cents(monthly)+(i===0?cents(once):0);
+  interest+=cost;balance=Math.max(0,balance+cost-maxPay);original=cents(row[5]);
+  if(!balance)return {months:i+1,interest:interest/100,date:row[0]};
+ }
+ return null;
+}
+function bankNeeded(months){
+ if(bankSim(0,0,months))return 0;
+ let lo=0,hi=cents(bankInitial().balance)+cents(bankInitial().payment);
+ while(hi-lo>1){const mid=Math.floor((lo+hi)/2);if(bankSim(mid/100,0,months))hi=mid;else lo=mid;}
+ return hi/100;
+}
+function renderBank(){
+ const BANK=model.bank;$('#bank').hidden=!BANK;$('#importCard').hidden=!!BANK;if(!BANK){$('#bankFuture').replaceChildren();$('#bankPast').replaceChildren();return;}
+ const next=BANK.future[0],last=BANK.future.at(-1);
+ $('#bankNote').textContent='Первый платёж по этому графику: '+fmtDate(next[0])+'. Последний: '+fmtDate(last[0])+'. Плановые строки не отмечены как оплаченные.';
+ for(const [selector,rows] of [['#bankFuture',BANK.future],['#bankPast',BANK.past.filter(x=>x[1]||x[4]).slice().reverse()]]){
+  const root=$(selector);root.replaceChildren();
+  for(const [date,amount,interest,principal,fee,balance] of rows){
+   const li=make('li');li.append(make('strong',fmtDate(date)+' · '+money(amount)+(fee?' + '+money(fee)+' отдельные платежи':'')),make('div','Основной долг: '+money(principal)+' · проценты: '+money(interest)+' · остаток после: '+money(balance),'small'));root.append(li);
+  }
+ }
+}
+function make(tag,body,cls){const e=document.createElement(tag);if(body!==undefined)e.textContent=body;if(cls)e.className=cls;return e}
+function showScenarios(){
+ const target=$('#results');target.replaceChildren();if(!model.config){target.textContent='Заполните остаток, ставку и платёж, чтобы увидеть сравнение.';return}
+ const form=$('#scenarios');if(!form.checkValidity()){target.textContent='Введите корректные суммы досрочных взносов.';return}
+ const c=model.config, m=form.elements.monthly.valueAsNumber, n=form.elements.once.valueAsNumber;
+ const bank=byBank(c);if(!bank&&c.rate===null){target.textContent='Для изменённого остатка или графика укажите ставку из договора.';return}
+ const base=bank?bankSim():simulate(c), alt=bank?bankSim(m,n):simulate(c,m,n);
+ target.append(make('p',bank?'Оценка на основе загруженного графика банка. Используются проценты из загруженного графика, а не предположение о ставке.':'Оценка по введённой ставке и остатку.','small'));
+ const grid=make('div',undefined,'results');target.append(grid);
+ for(const [label,result,active] of [['По текущему платежу',base,false],['С досрочными взносами',alt,true]]){
+  const card=make('article',undefined,'result'+(active?' best':''));card.append(make('h3',label));
+  if(result){card.append(make('strong',result.months===0?'Уже погашено':result.months+' мес.'),make('div','Проценты за оставшийся срок: '+money(result.interest),'small'));if(result.date)card.append(make('div','Ориентир: '+fmtDate(result.date),'small'))}
+  else card.append(make('div','Не удалось рассчитать погашение. Проверьте сумму платежа и ставку.','small'));grid.append(card)
+ }
+ if(base&&alt&&(m||n)&&c.balance>0)target.append(make('p','Примерная экономия: '+(base.months-alt.months)+' мес. и '+money(Math.max(0,base.interest-alt.interest))+' процентов.'));
+ if(c.balance>0){const list=make('ul',undefined,'signals');for(const t of [60,24]){const e=bank?bankNeeded(t):needed(c,t);list.append(make('li','Цель '+(t===60?'5 лет':'2 года')+': '+(e>0?'ориентир по доплате '+money(e)+' в месяц':'текущего платежа ориентировочно достаточно')+' без разового взноса.'))}target.append(list)}
+}
+function draw(){
+ const c=model.config;
+ $('#balanceView').textContent=c?money(c.balance):'—';
+ $('#asofView').textContent=c?(c.asof?'по данным на '+fmtDate(c.asof):'вручную по выписке'):'Внесите данные банка';
+ $('#paymentView').textContent=c?money(c.payment):'—';
+ $('#dueView').textContent=c?.due?fmtDate(c.due):'Дата не указана';
+ const rows=$('#rows');rows.replaceChildren();
+ const ordered=[...model.entries].reverse().sort((a,b)=>b.date.localeCompare(a.date));
+ let regular=0,extra=0;for(const e of ordered){
+  if(e.kind==='extra')extra+=cents(e.amount);else regular+=cents(e.amount);
+  const li=make('li'), info=make('div'), tag=make('span',e.kind==='extra'?'Досрочный':'По графику','badge');
+  info.append(make('b',money(e.amount)+' · '+fmtDate(e.date)),tag);
+  const btn=make('button','Удалить','danger');btn.type='button';btn.setAttribute('aria-label','Удалить платёж '+money(e.amount)+' от '+fmtDate(e.date));
+  btn.onclick=()=>{if(confirm('Убрать запись из журнала? Это не влияет на банковский платёж.')&&save({...model,entries:model.entries.filter(x=>x.id!==e.id)},$('#journalStatus'))){draw();$('#journalStatus').textContent='Запись удалена.'}};
+  li.append(info,btn);rows.append(li);
+ }
+ $('#totals').textContent=ordered.length?'В журнале: по графику '+money(regular/100)+' · досрочно '+money(extra/100)+'.':'Пока платежей в журнале нет.';
+ showScenarios();
+}
+function loadForm(){
+ const c=model.config;for(const name of ['balance','rate','payment','due','asof'])$('#settings').elements[name].value=c?.[name]??'';
+ if(!c)$('#setup').open=true;$('#journal').elements.date.value=localToday();
+}
+$('#settings').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget.elements;
+ const config={balance:f.balance.valueAsNumber,rate:f.rate.value===''?null:f.rate.valueAsNumber,payment:f.payment.valueAsNumber,due:f.due.value,asof:f.asof.value};
+ if(cfgOK(config)&&save({...model,config},$('#settingsStatus'))){draw();$('#settingsStatus').textContent='Данные банка сохранены.'}
+};
+$('#scenarios').onsubmit=e=>{e.preventDefault();showScenarios()};
+document.querySelectorAll('[data-monthly]').forEach(b=>b.onclick=()=>{const f=$('#scenarios').elements;f.monthly.value=b.dataset.monthly;f.once.value=b.dataset.once;showScenarios()});
+$('#journal').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget.elements;
+ const entry={id:globalThis.crypto?.randomUUID?.()??Date.now()+'-'+Math.random().toString(36).slice(2),date:f.date.value,amount:f.amount.valueAsNumber,kind:f.kind.value};
+ if(!entryOK(entry))return;if(model.entries.length>=10000){$('#journalStatus').textContent='Журнал заполнен; скачайте резервную копию.';return}
+ if(save({...model,entries:[...model.entries,entry]},$('#journalStatus'))){f.amount.value='';draw();$('#journalStatus').textContent='Платёж добавлен в журнал.'}
+};
+$('#backup').onclick=()=>{const a=make('a'), url=URL.createObjectURL(new Blob([JSON.stringify(model,null,2)],{type:'application/json'}));a.href=url;a.download='mortgage-backup-'+localToday()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+$('#restore').onclick=()=>$('#importer').click();
+$('#loadBank').onclick=()=>$('#importer').click();
+$('#importer').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const st=$('#importCard').hidden?$('#backupStatus'):$('#firstStatus');
+ try{if(f.size>3e6)throw Error();const v=JSON.parse(await f.text());if(!stateOK(v))throw Error();
+  if((model.config||model.entries.length||model.bank)&&!confirm('Заменить данные на этом устройстве выбранной копией?'))return;
+  if(save(v,st)){loadForm();draw();renderBank();$('#journalStatus').textContent='';$('#settingsStatus').textContent='';$('#backupStatus').textContent='Копия загружена.';$('#settingsStatus').textContent='График готов к проверке.'}
+ }catch{st.textContent='Этот файл не похож на резервную копию трекера.'}
+};
+loadForm();draw();renderBank();
+</script></body></html>
