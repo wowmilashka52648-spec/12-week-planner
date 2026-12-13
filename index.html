@@ -256,6 +256,7 @@ dialog h2{font:700 20px/1.27 var(--sans)}
  .weeks button{font-size:12px}
 }
 
+.history-list,.history-weeks{margin:12px 0 16px}.history-row{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}.history-row button{justify-self:start}.history-weeks details{border-bottom:1px solid var(--border);padding:8px 0}.history-weeks summary{cursor:pointer;font-weight:700}.history-day{padding:7px 0}.history-task,.history-goals li{overflow-wrap:anywhere}.history-goals{padding-left:20px}.history-goals li{margin-bottom:10px}.cycle-actions{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.cycle-actions button{margin:0}
 </style></head>
 <body><main id="app"></main><dialog id="dialog"></dialog><div class="toast" id="toast" role="status"></div><input id="importer" type="file" accept=".json,application/json" hidden>
 <script>
@@ -4078,7 +4079,7 @@ async function pullPlan(h){
  let bytes=Uint8Array.from(atob(parts.join('')),c=>c.charCodeAt(0));
  if(await hash(bytes)!==h.digest)throw Error('checksum');
  if(h.format==='gzip')bytes=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
- const next=JSON.parse(new TextDecoder().decode(bytes));if(!valid(next))throw Error('invalid');
+ const next=JSON.parse(new TextDecoder().decode(bytes));if(!valid(next)||!validHistory(next))throw Error('invalid');
  return upgraded(next);
 }
 async function cleanChunks(m){if(!m)return;const keys=keyList(m);for(let i=0;i<keys.length;i+=40)await cloudCall('removeItems',keys.slice(i,i+40))}
@@ -4209,7 +4210,7 @@ function render(){
  let dayStatus='';for(let i=0;i<84;i++){const d=plus(S.start,i),v=count(S.tasks.filter(t=>t.date===d));const c=v.total&&v.n===v.total?'done':v.n?'some':'empty';dayStatus+='<button type="button" class="'+c+(d>now?' future':'')+(d===day?' chosen':'')+'" data-date="'+d+'" title="'+fmt(d)+' · '+v.n+' из '+v.total+'" aria-label="'+fmt(d)+', выполнено '+v.n+' из '+v.total+'">'+(i+1)+'</button>'}
  const note=S.weeks[w]??{}; const planned=Number.isFinite(S.planned)?limit(S.planned,0,100):85;
  $('#app').innerHTML= '<header><div><h1>Планер <span class="heading-line">на 12 недель</span></h1><p>цели · привычки · прогресс</p></div><button class="avatar" data-act="avatar" aria-label="Фото профиля" title="Добавить или заменить своё фото">'+(photoOK(S.avatar)?'<img alt="" src="'+S.avatar+'">':person)+'</button></header>' +
- '<section class="panel" aria-label="Недели и сводка">'+title('Недели')+'<nav class="weeks" aria-label="Выбрать неделю">'+Array.from({length:12},(_,i)=>'<button data-week="'+(i+1)+'" class="'+(w===i+1?'active ':'')+(cw===i+1?'now':'')+'" aria-pressed="'+(w===i+1)+'" aria-label="Неделя '+(i+1)+'">'+(i+1)+'</button>').join('')+'</nav><div class="overview"><div><span class="eyebrow">'+(w===cw?'Текущая неделя':'Выбранная неделя')+'</span><span class="big"><em>'+w+'</em> / 12</span><small>'+fmt(start)+' – '+fmt(plus(start,6))+'</small>'+(follow?'':'<p class="statusline"><button data-act="today">К сегодня</button></p>')+'</div><div><span class="eyebrow">Период планирования</span><strong>'+fmt(S.start)+' – '+fmt(end())+'</strong><p class="statusline"><span class="eyebrow">Дней осталось</span>'+limit(between(now,end())+1,0,84)+'</p><button class="statusline" data-act="cycle">Настроить цикл</button></div><div><div class="summary-score"><span class="eyebrow">'+(w===cw?'Выполнение текущей недели':'Выполнение недели '+w)+'</span><div class="line"><strong id="week-score">'+pc(week.pct)+'</strong><small>'+(week.total?week.n+' из '+week.total+' действий':'Нет плана')+'</small></div>'+bar(week.pct)+'</div><span class="eyebrow">Общий прогресс плана</span><div class="line"><strong>'+pc(overall.pct)+'</strong><small>'+overall.n+' из '+overall.total+' действий за цикл</small></div>'+bar(overall.pct)+'<div class="segments" aria-hidden="true">'+Array.from({length:12},(_,i)=>'<b class="'+(weekStart(i+1)<=now?'filled':'')+'"></b>').join('')+'</div></div></div></section>'+
+ '<section class="panel" aria-label="Недели и сводка">'+title('Недели')+'<nav class="weeks" aria-label="Выбрать неделю">'+Array.from({length:12},(_,i)=>'<button data-week="'+(i+1)+'" class="'+(w===i+1?'active ':'')+(cw===i+1?'now':'')+'" aria-pressed="'+(w===i+1)+'" aria-label="Неделя '+(i+1)+'">'+(i+1)+'</button>').join('')+'</nav><div class="overview"><div><span class="eyebrow">'+(w===cw?'Текущая неделя':'Выбранная неделя')+'</span><span class="big"><em>'+w+'</em> / 12</span><small>'+fmt(start)+' – '+fmt(plus(start,6))+'</small>'+(follow?'':'<p class="statusline"><button data-act="today">К сегодня</button></p>')+'</div><div><span class="eyebrow">Период планирования</span><strong>'+fmt(S.start)+' – '+fmt(end())+'</strong><p class="statusline"><span class="eyebrow">Дней осталось</span>'+limit(between(now,end())+1,0,84)+'</p><button class="statusline" data-act="cycle">Настроить цикл</button><div class="cycle-actions"><button data-act="nextCycle">Начать новый цикл</button><button data-act="cycleHistory">История циклов</button></div></div><div><div class="summary-score"><span class="eyebrow">'+(w===cw?'Выполнение текущей недели':'Выполнение недели '+w)+'</span><div class="line"><strong id="week-score">'+pc(week.pct)+'</strong><small>'+(week.total?week.n+' из '+week.total+' действий':'Нет плана')+'</small></div>'+bar(week.pct)+'</div><span class="eyebrow">Общий прогресс плана</span><div class="line"><strong>'+pc(overall.pct)+'</strong><small>'+overall.n+' из '+overall.total+' действий за цикл</small></div>'+bar(overall.pct)+'<div class="segments" aria-hidden="true">'+Array.from({length:12},(_,i)=>'<b class="'+(weekStart(i+1)<=now?'filled':'')+'"></b>').join('')+'</div></div></div></section>'+
  '<div class="grid"><section class="panel">'+title('Цели на 12 недель')+'<div class="pad">'+S.goals.map(g=>{const pict=coverHTML(g.cover,g.photo);return '<article class="goal">'+(pict?'<div class="goal-picture">'+pict+'</div>':'<div aria-hidden="true"></div>')+'<div><strong>'+safe(g.name)+'</strong><div class="points small">'+(g.from?'<b>А:</b> '+safe(g.from)+'<br>':'')+(g.to?'<b>Б:</b> '+safe(g.to):!g.from?'Опиши, с чего начинаешь и куда хочешь прийти.':'')+'</div>'+(g.numeric?'<div class="small goal-progress">'+(g.value===''?'—':g.value)+' / '+(g.target===''?'—':g.target)+' '+safe(g.unit)+(resultPct(g)!=null?bar(resultPct(g)):'')+'</div>':'')+'</div><button class="edit-goal" data-goal="'+g.id+'" aria-label="Изменить цель: '+safe(g.name)+'">⋯</button></article>'}).join('')+'<div class="line goal-buttons"><button data-act="goalAdd" '+(S.goals.length>=5?'disabled':'')+'>+ Добавить цель</button><span class="small">'+S.goals.length+' из 5</span></div></div></section>'+
  '<section class="panel">'+title('Мой прогресс','✿')+'<div class="pad"><div class="donuts">'+(measurable.length?donut(outcomes,'Достижение целей в цифрах','#86d3cb'):'')+(habits.total?donut(habits.pct,'Привычки · неделя '+w,'#719688'):'')+'</div><div class="line statusline"><span class="eyebrow">Среднее по неделям с планом</span><strong>'+pc(avg)+'</strong></div>'+svg+'</div></section></div>'+
  '<div class="grid"><section class="panel">'+title('Расписание')+'<div class="pad"><div class="line"><div><strong>'+cap(fmt(day,{weekday:'long',day:'numeric',month:'long'}))+'</strong><div class="small">Галочки сохраняются автоматически</div></div><button class="primary" data-act="add">+ Дело</button></div><nav class="day-strip" aria-label="Выбрать день">'+Array.from({length:7},(_,i)=>{const d=plus(start,i);return '<button data-date="'+d+'" aria-pressed="'+(day===d)+'" class="'+(day===d?'active':'')+'">'+fmt(d,{weekday:'short'})+'<br>'+fmt(d,{day:'numeric'})+'</button>'}).join('')+'</nav>'+
@@ -4221,6 +4222,65 @@ function render(){
  '<section class="panel">'+title('Фокус недели','◇')+'<div class="pad"><strong>'+safe(note.focus||'Выбери главное')+'</strong><div class="small">'+(note.review?'Итоги записаны':'Один приоритет на эту неделю')+'</div><button class="statusline" data-act="weekNote">Фокус и итоги</button></div></section></div></div>'+
  '<footer class="footer"><p>Маленькие шаги каждый день</p><button data-act="export">Скачать копию данных</button> <button data-act="import">Импорт</button><div id="sync-status">'+syncMarkup()+'</div></footer>';
 }
+const period=c=>fmt(c.start,{day:'numeric',month:'long'})+' — '+fmt(plus(c.start,83),{day:'numeric',month:'long',year:'numeric'});
+const cycleScore=c=>count(c.tasks,t=>t.type==='step'&&t.date>=c.start&&t.date<=plus(c.start,83));
+const archiveOK=x=>x&&validId(x.id)&&x.cycle?.version===2&&!own(x.cycle,'history')&&valid(x.cycle);
+const validHistory=x=>!own(x,'history')||(Array.isArray(x.history)&&x.history.every(archiveOK));
+const cycleHistory=()=>Array.isArray(S.history)?S.history.filter(archiveOK):[];
+function openHistory(entry=null){
+ const d=$('#dialog'), history=cycleHistory();
+ function list(){
+  function row(c,label,key=''){
+   const v=cycleScore(c);
+   return '<div class="history-row"><div><strong>'+label+'</strong><br><span class="small">'+safe(period(c))+'</span></div><div><strong>'+pc(v.pct)+'</strong><br><span class="small">'+v.n+' из '+v.total+' действий</span></div>'+(key?'<button type="button" data-archive="'+safe(key)+'">Открыть</button>':'')+'</div>';
+  }
+  d.innerHTML='<h2>История циклов</h2><p class="small">Сравни выполнение ключевых действий: привычки и личные дела в процент не входят.</p><div class="history-list">'+row(S,'Текущий цикл')+history.slice().reverse().map(e=>row(e.cycle,'Завершённый цикл',e.id)).join('')+'</div>'+(history.length?'':'<p class="small">Завершённых циклов пока нет.</p>')+'<button type="button" data-dismiss>Закрыть</button>';
+  d.querySelector('[data-dismiss]').onclick=()=>d.close();
+  d.querySelectorAll('[data-archive]').forEach(b=>b.onclick=()=>detail(history.find(e=>e.id===b.dataset.archive).cycle));
+ }
+ function detail(c){
+  const v=cycleScore(c);
+  const goals=c.goals.map(g=>{
+   const value=g.numeric?'<div class="small">Результат: '+safe(g.value===''?'—':g.value)+' / '+safe(g.target===''?'—':g.target)+' '+safe(g.unit)+'</div>':'';
+   return '<li><strong>'+safe(g.name)+'</strong>'+(g.from?'<div>А: '+safe(g.from)+'</div>':'')+(g.to?'<div>Б: '+safe(g.to)+'</div>':'')+value+'</li>';
+  }).join('');
+  const weeks=Array.from({length:12},(_,i)=>{
+   const start=plus(c.start,i*7),finish=plus(start,6);
+   const tasks=c.tasks.filter(t=>t.date>=start&&t.date<=finish).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+   const score=count(tasks,t=>t.type==='step');
+   const note=c.weeks[i+1]||{};
+   const days=Array.from({length:7},(_,j)=>{
+    const date=plus(start,j),rows=tasks.filter(t=>t.date===date);
+    if(!rows.length&&!note.days?.[date])return '';
+    return '<div class="history-day"><strong>'+safe(fmt(date,{weekday:'short',day:'numeric',month:'short'}))+'</strong>'+(note.days?.[date]?'<p class="small">Фокус: '+safe(note.days[date])+'</p>':'')+rows.map(t=>'<div class="history-task">'+(t.done?'✓ ': '○ ')+safe(t.time?t.time+' · ':'')+safe(t.name)+' <span class="small">· '+(t.type==='habit'?'привычка':t.type==='step'?'шаг к цели':'личное дело')+'</span></div>').join('')+'</div>';
+   }).join('');
+   return '<details><summary>Неделя '+(i+1)+' · '+pc(score.pct)+' · '+score.n+' из '+score.total+'</summary>'+(note.focus?'<p>Фокус: '+safe(note.focus)+'</p>':'')+(note.review?'<p>Итоги: '+safe(note.review)+'</p>':'')+(days||'<p class="small">Записей нет.</p>')+'</details>';
+  }).join('');
+  d.innerHTML='<h2>Завершённый цикл</h2><p><strong>'+safe(period(c))+'</strong><br>'+pc(v.pct)+' · '+v.n+' из '+v.total+' ключевых действий</p>'+(c.vision?'<p>Зачем: '+safe(c.vision)+'</p>':'')+'<h3>Цели</h3><ul class="history-goals">'+goals+'</ul><div class="history-weeks">'+weeks+'</div><button type="button" data-return>К списку циклов</button>';
+  d.querySelector('[data-return]').onclick=list;
+ }
+ if(entry)detail(entry.cycle);else list();
+ if(!d.open)d.showModal();
+}
+function newCycle(){
+ const d=$('#dialog'), oldStart=S.start, last=end(), min=plus(last,1);
+ d.innerHTML='<form><h2>Начать новый цикл</h2><p>Цикл '+safe(period(S))+' сохранится в истории вместе с расписанием, отметками и итогами.</p>'+fText('Дата начала нового цикла','start',plus(last,8),'date','required min="'+min+'"')+'<p class="small">По умолчанию между циклами будет неделя перерыва.</p><label><input type="checkbox" name="takeGoals" checked> Взять названия и картинки целей. Результаты и галочки не переносятся.</label>'+(clock()<=last?'<p class="small">Текущий цикл ещё не закончился. Начинай новый только если готова завершить этот.</p>':'')+'<div class="line"><button class="primary" type="submit">Сохранить цикл и начать новый</button><button type="button" data-dismiss>Отмена</button></div></form>';
+ d.querySelector('[data-dismiss]').onclick=()=>d.close();
+ d.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  const values=new FormData(e.target), date=val(values,'start');
+  if(S.start!==oldStart||!validDate(date)||date<min){notify('Проверь дату начала нового цикла.');return}
+  if(!confirm('Сохранить текущий цикл в истории и открыть новый с '+fmt(date,{day:'numeric',month:'long',year:'numeric'})+'?'))return;
+  const previous=S,{history,...plain}=S, next=blank();next.start=date;next.avatar=S.avatar;
+  if(values.has('takeGoals'))next.goals=S.goals.map(g=>({...newGoal(g.name,g.cover),photo:g.photo||''}));
+  next.history=[...(Array.isArray(history)?history:[]),{id:id(),cycle:plain}];
+  S=next;
+  if(!save()){S=previous;return}
+  d.close();follow=true;render();notify('Прошлый цикл сохранён в истории.');
+ };
+ d.showModal();
+}
+
 const fText=(l,n,v='',t='text',extra='')=>'<label>'+l+'<input '+extra+' type="'+t+'" name="'+n+'" value="'+safe(v)+'"></label>';
 const memo=(l,n,v='')=>'<label>'+l+'<textarea name="'+n+'" maxlength="1000">'+safe(v)+'</textarea></label>';
 function modal(caption,fields,submit,extra=''){const d=$('#dialog');d.innerHTML='<form><h2>'+caption+'</h2>'+fields+'<div class="line"><button class="primary" type="submit">Сохранить</button><button type="button" data-close>Отмена</button>'+extra+'</div></form>';d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('form').onsubmit=e=>{e.preventDefault();if(submit(new FormData(e.target))!==false){d.close();const ok=save();render();if(ok)notify('Сохранено')}};d.showModal()}
@@ -4303,6 +4363,8 @@ function run(action){
  if(action==='today'){follow=true;render()}
  if(action==='add')taskEditor();
  if(action==='cycle')modal('Настроить цикл',fText('Дата начала','start',S.start,'date','required')+memo('Зачем мне эти 12 недель','vision',S.vision)+fText('Целевой процент выполнения недели','planned',S.planned??85,'number','min="0" max="100" required')+(S.tasks.length?'<p class="small">При смене даты все дела сдвинутся на столько же дней. Отметки сохранятся.</p>':''),f=>{const n=val(f,'start');if(!validDate(n))return false;const delta=between(S.start,n);if(delta&&S.tasks.length&&!confirm('Сдвинуть даты всех дел вместе с началом цикла?'))return false;if(delta){S.tasks=S.tasks.map(t=>({...t,date:plus(t.date,delta)}));for(const note of Object.values(S.weeks))if(note.days)note.days=Object.fromEntries(Object.entries(note.days).map(([d,v])=>[plus(d,delta),v]))}S.start=n;S.vision=val(f,'vision');S.planned=limit(Number(f.get('planned')),0,100);follow=true});
+ if(action==='nextCycle')newCycle();
+ if(action==='cycleHistory')openHistory();
  if(action==='goalAdd'&&S.goals.length<5)goalEditor();
  if(action==='avatar')avatarEditor();
  if(action==='weekNote')modal('Неделя '+w+': фокус и итоги',fText('Главный фокус','focus',S.weeks[w]?.focus,'text','maxlength="100"')+memo('Что сработало? Что помешало? Что изменю?','review',S.weeks[w]?.review),f=>{S.weeks[w]={...S.weeks[w],focus:val(f,'focus'),review:val(f,'review')}});
@@ -4312,7 +4374,7 @@ function run(action){
  if(action==='syncBackup')recoveryDownload();
  if(action==='import')$('#importer').click();
 }
-$('#importer').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>4e6)throw Error();const v=JSON.parse(await file.text());if(!valid(v))throw Error();if(!confirm('Заменить текущий план данными из этой копии?'))return;S=upgraded(v);follow=true;save();render()}catch{notify('Не получилось открыть копию планера.')}};
+$('#importer').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>4e6)throw Error();const v=JSON.parse(await file.text());if(!valid(v)||!validHistory(v))throw Error();if(!confirm('Заменить текущий план данными из этой копии?'))return;S=upgraded(v);follow=true;save();render()}catch{notify('Не получилось открыть копию планера.')}};
 $('#app').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.week)choose(+b.dataset.week);else if(b.dataset.date)choose(1+Math.floor(between(S.start,b.dataset.date)/7),b.dataset.date);else if(b.dataset.edit)taskEditor(S.tasks.find(t=>t.id===b.dataset.edit));else if(b.dataset.goal)goalEditor(S.goals.find(g=>g.id===b.dataset.goal));else if(b.dataset.act)run(b.dataset.act)});
 $('#app').addEventListener('change',e=>{const t=S.tasks.find(t=>t.id===e.target.dataset.toggle);if(!t)return;t.done=e.target.checked;const trigger=t.id;save();render();document.getElementById('t-'+trigger)?.focus({preventScroll:true})});
 function rollover(){const now=clock();if(lastToday!==now){lastToday=now;follow=true;render()}}
