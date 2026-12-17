@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>Ипотека · семейный трекер</title>
 <style>
-:root{--ink:#17283b;--muted:#526376;--paper:#eef3f6;--card:#fff;--line:#dce5eb;--nav:#102d42;--mint:#c9f1e4;--green:#00604f;--shadow:0 12px 30px #17375110}*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}main{width:min(100% - 28px,840px);margin:26px auto 52px}header{background:var(--nav);color:#fff;border-radius:26px;padding:24px;box-shadow:var(--shadow);overflow:hidden}header p{margin:0;color:#d4e4eb}h1{font-size:clamp(34px,8vw,60px);margin:2px 0 3px;letter-spacing:-.05em;line-height:1.04}header .deck{margin:10px 0 23px}.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:750}.summary,.grid,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summary article{padding:10px 13px;border:1px solid #ffffff36;border-radius:14px}.summary strong{display:block;color:#e3fcf4;font-size:clamp(17px,5vw,25px);overflow-wrap:anywhere}.summary small{color:#d4e4eb}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:14px;padding:19px;box-shadow:var(--shadow)}h2{font-size:23px;margin:0 0 4px;line-height:1.25}h3{margin:0 0 5px;font-size:16px}.small{font-size:14px;color:var(--muted);margin:5px 0 12px}label{display:block;font-weight:650;font-size:14px;color:var(--ink)}input,select{width:100%;margin-top:4px;padding:9px;min-height:44px;border:1px solid #aebfcb;border-radius:9px;background:#fff;color:var(--ink);font:inherit}input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid #087c67;outline-offset:2px}button{font:650 14px/1.2 system-ui,sans-serif;min-height:42px;border:1px solid #afc7c9;border-radius:10px;background:#f7fbfa;color:#064c40;padding:7px 12px;cursor:pointer}button.primary{background:#086453;color:#fff;border-color:#086453}.actions,.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.pill{background:var(--mint);border:0}.group{margin:14px 0}.result{border-radius:14px;padding:11px;background:#f2f7f9;overflow-wrap:anywhere}.result strong{display:block;font-size:21px}.result.best{background:#dbf4eb}.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.history{list-style:none;padding:0;margin:13px 0 0}.history li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.history b{display:block;overflow-wrap:anywhere}.danger{color:#913635;background:white}.badge{display:inline-block;background:var(--mint);color:#064c40;padding:3px 8px;border-radius:8px}.status{min-height:1.5em;margin:8px 0;color:#005947}.status:empty,#backupStatus:empty{display:none}summary{cursor:pointer;font-weight:750}.signals{position:relative;margin:10px 0 0;padding:0 0 0 19px}.signals li{margin:4px 0}.privacy{margin:16px 3px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:365px){main{width:calc(100% - 18px);margin-top:10px}header,.card{padding:14px}.grid,.results{grid-template-columns:1fr}.summary article{padding:8px}}
+:root{--ink:#17283b;--muted:#526376;--paper:#eef3f6;--card:#fff;--line:#dce5eb;--nav:#102d42;--mint:#c9f1e4;--green:#00604f;--shadow:0 12px 30px #17375110}*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}main{width:min(100% - 28px,840px);margin:26px auto 52px}header{background:var(--nav);color:#fff;border-radius:26px;padding:24px;box-shadow:var(--shadow);overflow:hidden}header p{margin:0;color:#d4e4eb}h1{font-size:clamp(34px,8vw,60px);margin:2px 0 3px;letter-spacing:-.05em;line-height:1.04}header .deck{margin:10px 0 23px}.eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;font-weight:750}.summary,.grid,.results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.summary article{padding:10px 13px;border:1px solid #ffffff36;border-radius:14px}.summary strong{display:block;color:#e3fcf4;font-size:clamp(17px,5vw,25px);overflow-wrap:anywhere}.summary small{color:#d4e4eb}.summary article.wide{grid-column:1/-1}.card{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-top:14px;padding:19px;box-shadow:var(--shadow)}h2{font-size:23px;margin:0 0 4px;line-height:1.25}h3{margin:0 0 5px;font-size:16px}.small{font-size:14px;color:var(--muted);margin:5px 0 12px}label{display:block;font-weight:650;font-size:14px;color:var(--ink)}input,select{width:100%;margin-top:4px;padding:9px;min-height:44px;border:1px solid #aebfcb;border-radius:9px;background:#fff;color:var(--ink);font:inherit}input:focus,select:focus,button:focus-visible,summary:focus-visible{outline:2px solid #087c67;outline-offset:2px}button{font:650 14px/1.2 system-ui,sans-serif;min-height:42px;border:1px solid #afc7c9;border-radius:10px;background:#f7fbfa;color:#064c40;padding:7px 12px;cursor:pointer}button.primary{background:#086453;color:#fff;border-color:#086453}.actions,.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}.pill{background:var(--mint);border:0}.group{margin:14px 0}.result{border-radius:14px;padding:11px;background:#f2f7f9;overflow-wrap:anywhere}.result strong{display:block;font-size:21px}.result.best{background:#dbf4eb}.line{display:flex;align-items:center;justify-content:space-between;gap:8px}.history{list-style:none;padding:0;margin:13px 0 0}.history li{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}.history b{display:block;overflow-wrap:anywhere}.danger{color:#913635;background:white}.badge{display:inline-block;background:var(--mint);color:#064c40;padding:3px 8px;border-radius:8px}.status{min-height:1.5em;margin:8px 0;color:#005947}.status:empty,#backupStatus:empty{display:none}summary{cursor:pointer;font-weight:750}.signals{position:relative;margin:10px 0 0;padding:0 0 0 19px}.signals li{margin:4px 0}.privacy{margin:16px 3px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}[hidden]{display:none!important}@media(max-width:365px){main{width:calc(100% - 18px);margin-top:10px}header,.card{padding:14px}.grid,.results{grid-template-columns:1fr}.summary article{padding:8px}}
 .bank-list{list-style:none;padding:0;max-height:440px;overflow:auto}.bank-list li{padding:9px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.bank-list li strong{display:block}
 </style></head>
 <body><main>
 <header><p class="eyebrow">Семейный трекер</p><h1>Ипотека</h1><p class="deck">Фактические платежи отдельно. Планы досрочного погашения отдельно.</p>
-<div class="summary"><article><small>Остаток долга</small><strong id="balanceView">—</strong><small id="asofView">Внесите данные банка</small></article><article><small>Следующий платёж</small><strong id="paymentView">—</strong><small id="dueView">Дата не указана</small></article></div></header>
+<div class="summary"><article><small>Остаток долга</small><strong id="balanceView">—</strong><small id="asofView">Внесите данные банка</small></article><article><small>Следующий платёж</small><strong id="paymentView">—</strong><small id="dueView">Дата не указана</small></article><article class="wide"><small>Расчётная дата закрытия</small><strong id="payoffView">—</strong><small id="payoffHint">По внесённым платежам, без будущих доплат</small></article></div></header>
 <section class="card"><details id="setup"><summary>Данные из банковского приложения</summary>
 <p class="small">Без номера договора, карты и ФИО. Платёж укажите без страховки и комиссий: только тело кредита и проценты.</p>
 <form id="settings"><div class="grid">
@@ -72,7 +72,7 @@ function simulate(c,monthly=0,once=0){
  for(let months=1;months<=1200;months++){
   const cost=Math.round(left*rate), pay=Math.min(left+cost,regular+extra+(months===1?first:0));
   interest+=cost;left+=cost-pay;
-  if(left<=0)return {months,interest:interest/100};
+  if(left<=0){const first=forecastMonth(c);return {months,interest:interest/100,date:first?nextMonthlyDate(first,months-1):undefined}}
   if(months>1&&pay<=cost)return null;
  }
  return null;
@@ -124,7 +124,7 @@ function renderBank(){
  const moved=model.entries.filter(e=>!!e.scheduled&&e.kind==='regular'&&e.principal!==undefined);
  const movedDates=new Set(moved.map(e=>e.scheduled));
  const pending=BANK.future.filter(r=>!movedDates.has(r[0]));
- $('#bankNote').textContent='Последняя дата по исходному графику: '+fmtDate(last[0])+'. Отмеченные платежи переносятся в «Совершённые» по вашим данным.';
+ $('#bankNote').textContent='Исходный график банка: до '+fmtDate(last[0])+'. Это дата из загруженного файла, не пересчитанная дата. Актуальная оценка по вашим записям показана наверху.';
  for(const [selector,rows] of [['#bankFuture',pending],['#bankPast',[...BANK.past.filter(x=>x[1]||x[4]),...moved.map(e=>[e.date,e.amount,null,e.principal,0,null])].sort((a,b)=>b[0].localeCompare(a[0]))]]){
   const root=$(selector);root.replaceChildren();
   for(const [date,amount,interest,principal,fee,balance] of rows){
@@ -134,13 +134,14 @@ function renderBank(){
  }
 }
 function make(tag,body,cls){const e=document.createElement(tag);if(body!==undefined)e.textContent=body;if(cls)e.className=cls;return e}
+function forecastMonth(c){return c.due||(validDate(c.asof)?nextMonthlyDate(c.asof,1):'')}
 function nextMonthlyDate(date, offset){
  const [y,m,d]=date.split('-').map(Number), a=new Date(Date.UTC(y,m-1+offset,1));
  const last=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+1,0)).getUTCDate();
  a.setUTCDate(Math.min(last,d));return a.toISOString().slice(0,10);
 }
 function datedForecast(c,date,monthly,once,bank){
- const month=date.slice(0,7), start=bank?bankIndex(c):0, first=c.due||(validDate(c.asof)?nextMonthlyDate(c.asof,1):'');
+ const month=date.slice(0,7), start=bank?bankIndex(c):0, first=forecastMonth(c);
  if(!first)return {error:'Укажите дату ближайшего платежа в данных ипотеки.'};
  if(month<first.slice(0,7))return {error:'Выберите месяц ближайшего платежа или позже.'};
  const rows=bank?model.bank.future:null;
@@ -216,8 +217,18 @@ function renderActualEffect(c,active){
  for(const [label,value] of [['Срок короче на',months+' мес.'],['Экономия будущих процентов',money(saved)]]){
   const tile=make('article',undefined,'result best');tile.append(make('h3',label),make('strong',value));grid.append(tile);
  }
- if(before.date&&(after.date||!c.balance))out.append(make('p','Без досрочных: '+fmtDate(before.date)+' · '+(after.date?'с досрочными: '+fmtDate(after.date):'по учёту закрыто: '+fmtDate(c.asof))+'.','small'));
+ if(before.date&&(after.date||!c.balance))out.append(make('p','Без внесённых досрочных: '+fmtDate(before.date)+' · расчёт с внесёнными: '+fmtDate(after.date||c.asof)+'.','small'));
  out.append(make('p','Оценка на текущую дату при прежнем обязательном платеже и без новых досрочных. Уже уплаченные проценты и комиссии не входят. Точная дата и суммы — в новом графике банка.','small'));
+}
+function renderPayoff(c){
+ const view=$('#payoffView'),hint=$('#payoffHint');view.textContent='—';
+ if(!c){hint.textContent='Внесите данные банка для расчёта.';return}
+ if(!c.balance){view.textContent='Погашено'+(c.asof?' '+fmtDate(c.asof):'');hint.textContent='По вашим записям.';return}
+ const bank=c.rate===null&&byBank(c);
+ const result=bank?bankSim(c):c.rate!==null&&c.payment>0?simulate(c):null;
+ if(result?.date)view.textContent=fmtDate(result.date);
+ else if(result)view.textContent=result.months+' мес.';
+ hint.textContent=result?'Оценка по внесённым платежам, без будущих доплат. Дата банка может отличаться.':c.rate===null&&!bank?'Для расчёта укажите ставку из договора или загрузите актуальный график.':'По имеющимся данным срок не рассчитан. Проверьте сумму платежа и график.';
 }
 function draw(){
  const c=currentConfig();const active=activeEntries();
@@ -238,7 +249,7 @@ function draw(){
   li.append(info,btn);rows.append(li);
  }
  $('#totals').textContent=ordered.length?'В журнале: по графику '+money(regular/100)+' · досрочно '+money(extra/100)+'.':'Пока платежей в журнале нет.';
- renderActualEffect(c,active);showScenarios();journalFields();renderBank();
+ renderPayoff(c);renderActualEffect(c,active);showScenarios();journalFields();renderBank();
 }
 function loadForm(){
  const c=model.config;for(const name of ['balance','rate','payment','due','asof'])$('#settings').elements[name].value=c?.[name]??'';
