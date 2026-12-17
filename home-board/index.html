@@ -228,7 +228,7 @@ function shopProduct(group='',item=null){
  f.elements.group.addEventListener('change',hint);f.elements.n.addEventListener('input',hint);hint();
 }
 function charts(exp,m){
- const all=centsSum(exp.filter(x=>!x.adjustment),x=>x.a), ranked=categories.map((c,i)=>[c,centsSum(exp.filter(x=>x.c===c&&!x.adjustment),x=>x.a),colors[i%colors.length]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+ const all=centsSum(exp.filter(x=>!x.adjustment),x=>x.a), ranked=reportCategories(exp).map((c,i)=>[c,centsSum(exp.filter(x=>x.c===c&&!x.adjustment),x=>x.a),colors[i%colors.length]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
  let at=0;const gradient=ranked.map(([,a,cl])=>{const b=at;at+=a/all*100;return cl+' '+b+'% '+at+'%'}).join(',');
  const pie=all?'<div class="ring-layout"><div class="ring" aria-hidden="true" style="background:conic-gradient('+gradient+')"><span>Доли</span></div><div class="chartkey">'+ranked.map(([c,sum,color])=>'<div><i style="background:'+color+'"></i><span>'+esc(c)+'</span><b>'+Math.round(sum/all*100)+'%</b></div>').join('')+'</div></div>':'<div class="chart-empty">После первого расхода здесь появятся доли категорий.</div>';
  const [year,mon]=m.split('-').map(Number),last=new Date(year,mon,0).getDate(),scales=[[1,7],[8,14],[15,21],[22,28],[29,last]].filter(([a,b])=>a<=b);
@@ -239,9 +239,10 @@ function charts(exp,m){
 
 const baseCategories=['Продукты','Детские вкусняшки','Бытовая химия','Коммуналка','Связь','Кредиты','Транспорт','Кафе и доставка','Аптека и здоровье','Дети и школа','Одежда','Для дома','Животные','Развлечения','Алкоголь','Табак','Не разобрано','Другое'];
 const baseIncomeCategories=['Зарплата','Подработка','Пособия','Подарки','Кэшбэк','Другое'];
+const categoryCompare=new Intl.Collator('ru',{sensitivity:'base'}).compare;
 const categories=[],incomeCategories=[],NEW_CATEGORY='__home_board_new_category__';
 function syncCategories(){
- const merge=(base,custom)=>{const a=[...base];for(const c of Array.isArray(custom)?custom:[])if(typeof c==='string'&&c.trim()&&c.length<=45&&c!==NEW_CATEGORY&&!a.some(x=>nameNormEarly(x)===nameNormEarly(c)))a.push(c);return a};
+ const merge=(base,custom)=>{const a=[...base];for(const c of Array.isArray(custom)?custom:[])if(typeof c==='string'&&c.trim()&&c.length<=45&&c!==NEW_CATEGORY&&!a.some(x=>nameNormEarly(x)===nameNormEarly(c)))a.push(c);return a.sort(categoryCompare)};
  categories.splice(0,categories.length,...merge(baseCategories,model.customCategories));
  incomeCategories.splice(0,incomeCategories.length,...merge(baseIncomeCategories,model.customIncomeCategories));
 }
@@ -273,6 +274,7 @@ const euros=(v)=>'<strong>'+money(v)+'</strong>';
 const icon={today:'<path d="M3 10l9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',shopping:'<path d="M3 8h18l-2 12H5zM8 8l4-5 4 5"/>',bills:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8m-8 4h8m-8 4h5"/>',expenses:'<path d="M3 7h17v13H3zM3 7l13-4 2 4m-2 6h4"/>',review:'<path d="M4 20h17M6 17v-6m6 6V7m6 10V4"/>'};
 const tabs={today:'Сегодня',shopping:'Покупки',bills:'Платежи',expenses:'Бюджет',review:'Итоги'};
 const sortBills=()=>model.bills.filter(x=>!x.paid).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999'));
+function reportCategories(exp){return [...new Set([...baseCategories,...categories,...exp.map(x=>x.c).filter(c=>typeof c==='string'&&c)])]}
 let moneyMode='expense';
 const openExpenseGroups=new Set();
 const monthIncome=m=>(Array.isArray(model.incomes)?model.incomes:[]).filter(x=>typeof x.date==='string'&&x.date.startsWith(m));
@@ -291,8 +293,7 @@ function groupedExpenses(items){
   groups.get(key).items.push(x);
  }
  return [...groups.values()].sort((a,b)=>Number(a.adjustment)-Number(b.adjustment)||
-  Number(b.c==='Не разобрано')-Number(a.c==='Не разобрано')||
-  centsSum(b.items,x=>x.a)-centsSum(a.items,x=>x.a)||a.c.localeCompare(b.c,'ru')).map((g)=>
+  categoryCompare(a.c,b.c)).map((g)=>
   '<details class="expense-group" data-exp-group="'+esc(g.key)+'"'+(openExpenseGroups.has(g.key)?' open':'')+'><summary><span class="group-name"><span>'+esc(g.c)+'</span><strong>'+money(centsSum(g.items,x=>x.a))+'</strong></span></summary>'+entriesView(g.items,'expense')+'</details>'
  ).join('')||'<p class="mini fine">За этот месяц пока ничего не записано.</p>';
 }
@@ -315,11 +316,11 @@ function render(){
  }
  if(tab==='expenses'){
   const incoming=moneyMode==='income';
-  h='<section class="card"><h2>Бюджет</h2><div class="tabs">'+mark('moneyMode:expense','Расходы',!incoming?'selected':'')+mark('moneyMode:income','Доходы',incoming?'selected':'')+'</div><div class="split fine"><div><div class="mini">'+(incoming?'Всего доходов':'Всего расходов')+'</div><strong class="fig">'+money(incoming?incomeTotal(spendMonth):total())+'</strong></div>'+month+'</div><div class="actions">'+(incoming?mark('income','＋ Записать доход','peach'):mark('scan:receipt','＋ Загрузить фото чека','peach')+mark('expense','Внести вручную'))+mark('customCat:'+moneyMode,'＋ Своя категория')+mark('backup','Сохранить или загрузить копию')+'</div></section>';
+  h='<section class="card"><h2>Бюджет</h2><div class="tabs">'+mark('moneyMode:expense','Расходы',!incoming?'selected':'')+mark('moneyMode:income','Доходы',incoming?'selected':'')+'</div><div class="split fine"><div><div class="mini">'+(incoming?'Всего доходов':'Всего расходов')+'</div><strong class="fig">'+money(incoming?incomeTotal(spendMonth):total())+'</strong></div>'+month+'</div><div class="actions">'+(incoming?mark('income','＋ Записать доход','peach'):mark('scan:receipt','＋ Загрузить фото чека','peach')+mark('expense','Внести вручную'))+mark('manageCats:'+moneyMode,'Категории')+mark('backup','Сохранить или загрузить копию')+'</div></section>';
   h+='<section class="card"><h3>'+(incoming?'История доходов':'История расходов по категориям')+'</h3>'+(incoming?entriesView(monthIncome(spendMonth).sort((a,b)=>b.date.localeCompare(a.date)),'income'):groupedExpenses(exp))+'</section>';
  }
  if(tab==='review'){
-  const ranked=categories.map(c=>[c,centsSum(exp.filter(x=>x.c===c&&!x.adjustment),x=>x.a)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const ranked=reportCategories(exp).map(c=>[c,centsSum(exp.filter(x=>x.c===c&&!x.adjustment),x=>x.a)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
   h='<section class="card"><h2>Итоги месяца</h2><div class="split"><div><div class="mini">Всего расходов</div><strong class="fig">'+money(total())+'</strong></div>'+month+'</div></section>';
   h+='<section class="card"><div class="split"><div><div class="mini">Доходы за месяц</div><strong class="fig">'+money(incomeTotal(spendMonth))+'</strong></div><div><div class="mini">Доходы минус расходы</div><strong class="fig">'+money(incomeTotal(spendMonth)-total())+'</strong></div></div></section>';
   h+=charts(exp,spendMonth);
@@ -358,7 +359,7 @@ function keepCategory(d,kind,c){const key=kind==='income'?'customIncomeCategorie
 function categoryDraftOpen(f){const box=f.querySelector('.cat-inline');if(!box)return false;box.querySelector('[role=status]').textContent='Сначала добавьте новую категорию или нажмите «Отмена».';box.querySelector('input').focus();return true}
 function inlineCategory(select){
  const kind=select.dataset.cat, anchor=select.closest('label')||select;
- select.value=select.dataset.last||categoryList(kind)[0];
+ select.value=select.dataset.last||(kind==='income'?'Зарплата':'Продукты');
  const prev=anchor.nextElementSibling;
  if(prev?.classList.contains('cat-inline')){prev.querySelector('input').focus();return}
  const box=document.createElement('div');box.className='cat-inline';
@@ -745,6 +746,8 @@ document.addEventListener('click',e=>{
  if(k==='delShop')deleteItem(Number(v));
  if(k==='clearShop')clearShop();
  if(k==='customCat')customCat(v==='income'?'income':'expense');
+ if(k==='manageCats')manageCategories(v==='income'?'income':'expense');
+ if(k==='removeExpenseCat'||k==='removeIncomeCat')removeCategory(k==='removeIncomeCat'?'income':'expense',Number(v));
  if(k==='moneyMode'){moneyMode=v==='income'?'income':'expense';render()}
  if(k==='income')income();
  if(k==='removeEntry')removeEntry(v,Number(idx));
@@ -777,11 +780,32 @@ document.addEventListener('click',e=>{
  if(k==='pickShop'){const g=shopAllGroups().find(g=>g.id===openedShopGroup),x=g&&catalogItems(g)[Number(v)];if(x)shopProduct(g.id,x);}
 
 });
+function activeCustom(kind){
+ const base=kind==='income'?baseIncomeCategories:baseCategories;
+ return categoryList(kind).filter(c=>!base.some(b=>nameNorm(b)===nameNorm(c)));
+}
+function manageCategories(kind){
+ const cats=activeCustom(kind), isIncome=kind==='income';
+ dialog(isIncome?'Категории доходов':'Категории расходов',
+  '<p class="mini">Здесь можно добавить или убрать свою категорию из списка. Старые операции и их суммы останутся в истории.</p>'+
+  '<div class="actions">'+mark('customCat:'+kind,'＋ Своя категория','pist')+'</div>'+
+  (cats.length?cats.map((c,i)=>row('<b>'+esc(c)+'</b>',mark((isIncome?'removeIncomeCat:':'removeExpenseCat:')+i,'Убрать из списка'))).join(''):'<p class="mini fine">Своих категорий пока нет.</p>'));
+}
+function removeCategory(kind,i){
+ const c=activeCustom(kind)[i];if(!c||!Number.isInteger(i)||i<0)return;
+ dialog('Убрать категорию из списка?','<p><b>'+esc(c)+'</b></p><p class="mini">Уже записанные операции останутся со старой категорией. Она исчезнет только из выбора для новых записей.</p><form>'+submit('Убрать категорию')+'</form>',()=>{
+  const property=kind==='income'?'customIncomeCategories':'customCategories';
+  if(commit(d=>{
+   d[property]=(d[property]||[]).filter(y=>nameNorm(y)!==nameNorm(c));
+   if(kind==='expense')for(const [k,v] of Object.entries(d.rules||{}))if(typeof v==='string'&&nameNorm(v)===nameNorm(c))delete d.rules[k];
+  },'Категория убрана из списка. История не изменилась.'))manageCategories(kind);
+ });
+}
 function customCat(kind){
  dialog('Своя категория','<form>'+fld('c','Название','','text','required maxlength="45" placeholder="Например, Подарки"')+'<p class="mini" id="catState" role="status"></p>'+submit('Добавить категорию')+'</form>',f=>{
   const c=f.elements.c.value.trim(),error=categoryProblem(c,kind);
   if(error){q('#catState').textContent=error;return}
-  if(commit(d=>keepCategory(d,kind,c),'Категория добавлена.'))close();
+  if(commit(d=>keepCategory(d,kind,c),'Категория добавлена.'))manageCategories(kind);
  });
 }
 function income(){
@@ -803,7 +827,8 @@ function editEntryCategory(kind,i){
  dialog('Изменить категорию','<p><b>'+esc(x.n)+'</b> · '+money(x.a)+'</p><form>'+
  cat('category',x.c||'Не разобрано')+'<p class="mini" id="editCategoryStatus" role="status"></p>'+submit('Сохранить категорию')+'</form>',f=>{
   const c=f.elements.category.value,index=resolve(model[key]);
-  if(!categories.includes(c)||index<0){q('#editCategoryStatus').textContent='Выбери категорию. Если запись изменилась, открой её снова.';return}
+  if(index<0||(!categories.includes(c)&&c!==x.c)){q('#editCategoryStatus').textContent='Выбери категорию. Если запись изменилась, открой её снова.';return}
+  if(c===model[key][index].c){close();return}
   if(key==='expenses')openExpenseGroups.add(expenseGroupKey(c));
   if(commit(d=>{
    const r=d[key][index];r.c=c;
