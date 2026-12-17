@@ -22,19 +22,19 @@
 <details><summary>Совершённые платежи</summary><ul id="bankPast" class="bank-list"></ul></details></section>
 <section class="card" id="actualEffect" aria-labelledby="actualEffectTitle" hidden><h2 id="actualEffectTitle">Что дали внесённые досрочные</h2><div id="actualEffectBody" aria-live="polite"></div></section>
 <section class="card" aria-labelledby="calcTitle"><h2 id="calcTitle">Что даст досрочный взнос</h2><p class="small">Сценарий «сократить срок»: обязательный платёж не меняется. Никаких переводов или заявок в банк.</p>
-<form id="scenarios"><div class="grid"><label>Доплата каждый месяц, ₽<input name="monthly" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label><label>Разово с ближайшим платежом, ₽<input name="once" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label></div>
+<form id="scenarios"><div class="grid"><label>Доплата каждый месяц, ₽<input name="monthly" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label><label>Разовая доплата, ₽<input name="once" type="number" inputmode="decimal" min="0" max="1000000000" step=".01" value="0" required></label><label>Дата для прогноза<input name="planDate" type="date"></label></div><p class="small">Выберите любую дату нужного месяца, чтобы увидеть его плановый платёж. Без даты разовая доплата считается с ближайшим платежом.</p>
 <div class="chips">
 <button type="button" class="pill" data-monthly="0" data-once="0">Без доплат</button>
 <button type="button" class="pill" data-monthly="10000" data-once="0">+10 000 ₽/мес.</button>
 <button type="button" class="pill" data-monthly="0" data-once="500000">500 000 ₽ разово</button>
 <button type="button" class="pill" data-monthly="0" data-once="1000000">1 млн ₽ разово</button>
-</div><div class="actions"><button type="submit" class="primary">Сравнить</button></div></form>
+</div><div class="actions"><button type="submit" class="primary">Рассчитать и сохранить прогноз</button><button type="button" class="pill" id="clearForecast" hidden>Очистить прогноз</button></div></form><div id="forecastStatus" class="status" role="status"></div>
 <div id="results" class="group" aria-live="polite">Заполните остаток, ставку и платёж, чтобы увидеть сравнение.</div>
 <p class="small">Оценка с сокращением срока. При расчёте по PDF проценты каждого периода пересчитываются пропорционально остатку долга; комиссии не входят в экономию. Если внесли свою ставку и изменили данные, используется приближённая месячная модель. Фактический результат сверяйте с банком.</p>
 </section>
 <section class="card" aria-labelledby="journalTitle"><h2 id="journalTitle">Журнал платежей</h2><p class="small">Добавляйте только то, что реально списалось. Остаток и дата обновятся после записи. Суммы сверяйте с банком: трекер не получает подтверждения от банка.</p>
 <form id="journal"><div class="grid"><label>Дата платежа<input name="date" type="date" required></label><label>Сумма, ₽<input name="amount" type="number" min=".01" max="1000000000" step=".01" inputmode="decimal" required></label><label>Тип платежа<select name="kind"><option value="regular">По графику</option><option value="extra">Досрочный</option></select></label></div><div class="grid group" id="allocation" hidden><label>В основной долг по выписке, ₽<input name="principal" type="number" min="0" max="1000000000" step=".01" inputmode="decimal" disabled></label><label id="nextDateField" hidden>Новая дата следующего платежа<input name="nextDue" type="date" disabled></label></div>
-<p class="small" id="allocationHint"></p><div class="actions"><button type="button" class="pill" id="useSchedule" hidden>Подставить платёж по графику</button><button type="submit" class="primary">Добавить платёж</button></div></form>
+<p class="small" id="allocationHint"></p><div class="actions"><button type="button" class="pill" id="useSchedule" hidden>Подставить платёж по графику</button><button type="button" class="pill" id="toForecast" hidden>Спрогнозировать этот платёж</button><button type="submit" class="primary" id="addActual">Добавить платёж</button></div></form>
 <div id="journalStatus" class="status" role="status"></div><p id="totals" class="small"></p><ul id="rows" class="history"></ul></section>
 <div class="privacy"><strong>Данные на этом устройстве.</strong> Трекер не подключён к банку, не отправляет записи на сервер и не синхронизируется между устройствами. В браузере сохраняется локальная копия; сохраните файл-резерв, прежде чем менять устройство или очистить данные браузера.
 <div class="actions"><button type="button" id="backup">Скачать резервную копию</button><button type="button" id="restore">Загрузить копию</button><input id="importer" type="file" accept=".json,application/json" hidden></div><p id="backupStatus" role="status"></p></div>
@@ -58,7 +58,8 @@ const bankOK=b=>{
  for(const r of b.future){left-=cents(r[3]);if(left!==cents(r[5]))return false}
  return left===0;
 };
-const stateOK=s=>s?.version===1&&(s.config===null||cfgOK(s.config))&&(!s.bank||bankOK(s.bank))&&Array.isArray(s.entries)&&s.entries.length<=10000&&s.entries.every(entryOK)&&new Set(s.entries.map(e=>e.id)).size===s.entries.length&&(s.sealed===undefined||(Array.isArray(s.sealed)&&s.sealed.length<=10000&&s.sealed.every(x=>typeof x==='string')));
+const planOK=p=>p&&validDate(p.date)&&rubles(p.monthly)&&rubles(p.once);
+const stateOK=s=>s?.version===1&&(s.forecast==null||planOK(s.forecast))&&(s.config===null||cfgOK(s.config))&&(!s.bank||bankOK(s.bank))&&Array.isArray(s.entries)&&s.entries.length<=10000&&s.entries.every(entryOK)&&new Set(s.entries.map(e=>e.id)).size===s.entries.length&&(s.sealed===undefined||(Array.isArray(s.sealed)&&s.sealed.length<=10000&&s.sealed.every(x=>typeof x==='string')));
 let model={version:1,config:null,entries:[],bank:null};try{const cached=JSON.parse(localStorage.getItem(KEY));if(stateOK(cached))model=cached}catch{}
 function save(next,el){
  try{localStorage.setItem(KEY,JSON.stringify(next));model=next;return true}
@@ -133,12 +134,50 @@ function renderBank(){
  }
 }
 function make(tag,body,cls){const e=document.createElement(tag);if(body!==undefined)e.textContent=body;if(cls)e.className=cls;return e}
+function nextMonthlyDate(date, offset){
+ const [y,m,d]=date.split('-').map(Number), a=new Date(Date.UTC(y,m-1+offset,1));
+ const last=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+1,0)).getUTCDate();
+ a.setUTCDate(Math.min(last,d));return a.toISOString().slice(0,10);
+}
+function datedForecast(c,date,monthly,once,bank){
+ const month=date.slice(0,7), start=bank?bankIndex(c):0, first=c.due||(validDate(c.asof)?nextMonthlyDate(c.asof,1):'');
+ if(!first)return {error:'Укажите дату ближайшего платежа в данных ипотеки.'};
+ if(month<first.slice(0,7))return {error:'Выберите месяц ближайшего платежа или позже.'};
+ const rows=bank?model.bank.future:null;
+ if(bank&&!rows.slice(start).some(row=>row[0].startsWith(month)))return {error:'В загруженном графике нет платежа за этот месяц.'};
+ let balance=cents(c.balance), interest=0, original=bank?cents(expectedBefore(start)):0, payment=null;
+ for(let i=0;i<Math.min(1200,bank?rows.length-start:1200);i++){
+  const row=bank?rows[start+i]:null,due=row?row[0]:nextMonthlyDate(first,i);
+  const target=!payment&&due.startsWith(month), cost=Math.round(balance*(row?(original?cents(row[2])/original:0):c.rate/1200));
+  const regular=Math.min(balance+cost,cents(row?row[1]:c.payment));
+  const extra=Math.min(balance+cost-regular,cents(monthly)+(target?cents(once):0));
+  balance+=cost-regular-extra;interest+=cost;if(row)original=cents(row[5]);
+  if(target)payment={date:due,regular,extra,interest:cost,principal:regular+extra-cost,balance,fee:row?cents(row[4]):0};
+  if(!balance)return {payment,result:{months:i+1,interest:interest/100,date:due}};
+ }
+ return {payment,result:null};
+}
+function previewPayment(out,v){
+ if(v.error){out.append(make('p',v.error,'small'));return}
+ if(!v.payment){out.append(make('p',v.result?'По этому сценарию ипотека закроется до выбранного платежа.':'Не удалось рассчитать платёж за выбранный месяц.','small'));return}
+ const p=v.payment,card=make('article',undefined,'result best');
+ card.append(make('h3','Прогноз платежа · '+fmtDate(p.date)),make('strong','По графику: '+money(p.regular/100)),
+  make('div','Проценты: '+money(p.interest/100)+' · в основной долг: '+money(p.principal/100),'small'),
+  make('div','Доплата: '+money(p.extra/100)+(p.fee?' · отдельно по графику: '+money(p.fee/100):''),'small'),
+  make('div','Остаток после платежа: '+money(p.balance/100),'small'));out.append(card);
+}
 function showScenarios(){
  const target=$('#results');target.replaceChildren();if(!model.config){target.textContent='Заполните остаток, ставку и платёж, чтобы увидеть сравнение.';return}
  const form=$('#scenarios');if(!form.checkValidity()){target.textContent='Введите корректные суммы досрочных взносов.';return}
  const c=currentConfig(), m=form.elements.monthly.valueAsNumber, n=form.elements.once.valueAsNumber;
  const bank=byBank(c)&&c.rate===null;if(c.balance>0&&!bank&&c.rate===null){target.textContent='Для изменённого остатка или графика укажите ставку из договора.';return}
- const base=bank?bankSim(c):simulate(c), alt=bank?bankSim(c,m,n):simulate(c,m,n);
+ const date=form.elements.planDate.value;
+ let base,alt;
+ if(validDate(date)&&c.balance>0){
+  const initial=datedForecast(c,date,0,0,bank), changed=datedForecast(c,date,m,n,bank);
+  previewPayment(target,changed);if(changed.error)return;
+  base=initial.result;alt=changed.result;
+ }else{base=bank?bankSim(c):simulate(c);alt=bank?bankSim(c,m,n):simulate(c,m,n)}
  target.append(make('p',bank?'Оценка на основе загруженного графика банка. Используются проценты из загруженного графика, а не предположение о ставке.':'Оценка по введённой ставке и остатку.','small'));
  const grid=make('div',undefined,'results');target.append(grid);
  for(const [label,result,active] of [['По текущему платежу',base,false],['С досрочными взносами',alt,true]]){
@@ -204,6 +243,9 @@ function draw(){
 function loadForm(){
  const c=model.config;for(const name of ['balance','rate','payment','due','asof'])$('#settings').elements[name].value=c?.[name]??'';
  if(!c)$('#setup').open=true;$('#journal').elements.date.value=localToday();
+ const f=$('#scenarios').elements,p=model.forecast;
+ f.planDate.value=p?.date??'';f.monthly.value=p?.monthly??0;f.once.value=p?.once??0;
+ $('#clearForecast').hidden=!p;$('#forecastStatus').textContent='';
 }
 $('#settings').onsubmit=e=>{
  e.preventDefault();const f=e.currentTarget.elements;
@@ -213,7 +255,31 @@ $('#settings').onsubmit=e=>{
  const sealed=changesBase?model.entries.filter(x=>x.principal!==undefined).map(x=>x.id):model.sealed;
  if(cfgOK(config)&&save({...model,config,sealed},$('#settingsStatus'))){draw();$('#settingsStatus').textContent='Данные банка сохранены.'}
 };
-$('#scenarios').onsubmit=e=>{e.preventDefault();showScenarios()};
+$('#scenarios').onsubmit=e=>{
+ e.preventDefault();const f=e.currentTarget.elements,c=currentConfig(),status=$('#forecastStatus');
+ status.textContent='';showScenarios();
+ if(!c?.balance||!f.planDate.value)return;
+ const bank=byBank(c)&&c.rate===null;
+ if(!bank&&c.rate===null)return;
+ const p={date:f.planDate.value,monthly:f.monthly.valueAsNumber,once:f.once.valueAsNumber};
+ if(!planOK(p)||datedForecast(c,p.date,p.monthly,p.once,bank).error)return;
+ if(save({...model,forecast:p},status)){
+  $('#clearForecast').hidden=false;status.textContent='Прогноз сохранён на этом устройстве. Журнал и фактический остаток не изменились.';
+ }
+};
+$('#clearForecast').onclick=()=>{
+ const status=$('#forecastStatus');
+ if(save({...model,forecast:null},status)){
+  const f=$('#scenarios').elements;f.planDate.value='';f.monthly.value=0;f.once.value=0;
+  $('#clearForecast').hidden=true;showScenarios();status.textContent='Прогноз очищен.';
+ }
+};
+$('#toForecast').onclick=()=>{
+ const j=$('#journal').elements,f=$('#scenarios').elements;
+ f.planDate.value=j.date.value;
+ if(j.kind.value==='extra'&&bounds(j.amount.valueAsNumber,0,1e9))f.once.value=j.amount.valueAsNumber;
+ $('#forecastStatus').textContent='';showScenarios();$('#scenarios').scrollIntoView({block:'center'});f.planDate.focus({preventScroll:true});
+};
 document.querySelectorAll('[data-monthly]').forEach(b=>b.onclick=()=>{const f=$('#scenarios').elements;f.monthly.value=b.dataset.monthly;f.once.value=b.dataset.once;showScenarios()});
 function matchesSchedule(c,f){
  const i=bankIndex(c);if(i<0||f.kind.value!=='regular'||!c.balance)return false;
@@ -224,12 +290,14 @@ function journalFields(){
  const f=$('#journal').elements,c=currentConfig(), regular=f.kind.value==='regular';
  const i=bankIndex(c),row=i<0?null:model.bank.future[i];
  const matched=matchesSchedule(c,f);
- const manual=!!c&&c.balance>0&&(!regular||(!matched&&!!f.amount.value));
+ const future=validDate(f.date.value)&&f.date.value>localToday();
+ const manual=!future&&!!c&&c.balance>0&&(!regular||(!matched&&!!f.amount.value));
+ $('#toForecast').hidden=!future;$('#addActual').disabled=future;
  const next=manual&&regular&&(!row||!model.bank.future[i+1])&&!(f.principal.value!==''&&cents(f.principal.valueAsNumber)===cents(c.balance));
- $('#useSchedule').hidden=!row||!regular||!c?.balance;
+ $('#useSchedule').hidden=future||!row||!regular||!c?.balance;
  $('#allocation').hidden=!manual;f.principal.disabled=!manual;f.principal.required=manual;
  $('#nextDateField').hidden=!next;f.nextDue.disabled=!next;f.nextDue.required=next;
- $('#allocationHint').textContent=!c?'Сначала внесите остаток из банка или загрузите график.':!c.balance?'По учёту долг погашен.':matched?'По графику в основной долг: '+money(row[3])+'.':manual?'Возьмите сумму «в основной долг» из проведённой операции в банке.':'Введите сумму или подставьте платёж по графику.';
+ $('#allocationHint').textContent=future?'Это будущая дата. Сохраните платёж как прогноз.':!c?'Сначала внесите остаток из банка или загрузите график.':!c.balance?'По учёту долг погашен.':matched?'По графику в основной долг: '+money(row[3])+'.':manual?'Возьмите сумму «в основной долг» из проведённой операции в банке.':'Введите сумму или подставьте платёж по графику.';
 }
 $('#journal').addEventListener('input',journalFields);
 $('#journal').addEventListener('change',journalFields);
