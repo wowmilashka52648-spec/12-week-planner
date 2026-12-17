@@ -327,7 +327,7 @@ function render(){
 }
 function billCard(b){
  const detail=b.lines?.length?'<details><summary>Детализация</summary>'+b.lines.map(x=>'<div class="detail-item"><span>'+esc(x.n)+'</span>'+euros(x.a)+'</div>').join('')+'</details>':'';
- return row('<b>'+esc(b.n)+'</b><br><span class="mini">'+esc(b.period||'')+(b.period?' · ':'')+esc(b.paid?'Оплачено '+dt(b.paid):dt(b.due))+'</span>'+detail,
+ return row('<b>'+esc(b.n)+'</b><br><span class="mini">'+esc(b.c||'Не разобрано')+' · '+esc(b.period||'')+(b.period?' · ':'')+esc(b.paid?'Оплачено '+dt(b.paid):dt(b.due))+'</span>'+detail,
  '<div class="entry-tools">'+euros(b.a)+mark('editCategory:bill:'+model.bills.indexOf(b),'Изменить категорию','category-edit')+(b.paid?'':mark('pay:'+b.id,'Оплачено','pist')+mark('removeBill:'+model.bills.indexOf(b),'Удалить'))+'</div>');
 }
 function qty(x){return x.q?Number(x.q.toFixed(2)).toLocaleString('ru-RU')+' '+x.u:''}
