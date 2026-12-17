@@ -100,13 +100,17 @@ function currentConfig(){
 function bankIndex(c){return c&&model.bank?model.bank.future.findIndex(r=>r[0]===c.due):-1}
 const byBank=c=>bankIndex(c)!==-1;
 function expectedBefore(i){return i?model.bank.future[i-1][5]:bankInitial().balance}
+function scheduledBankPayment(c,start,row){
+ const first=model.bank.future[start];
+ return cents(c.payment)===cents(first[1])?cents(row[1]):cents(c.payment);
+}
 function bankSim(c,monthly=0,once=0,limit=model.bank.future.length){
  const BANK=model.bank,start=bankIndex(c);
  if(start<0)return null;if(!c.balance)return {months:0,interest:0};
  let balance=cents(c.balance), original=cents(expectedBefore(start)), interest=0;
  for(let i=start;i<Math.min(start+limit,BANK.future.length);i++){
   const row=BANK.future[i];const periodic=original?cents(row[2])/original:0;
-  const cost=Math.round(balance*periodic), maxPay=cents(c.payment)+cents(monthly)+(i===start?cents(once):0);
+  const cost=Math.round(balance*periodic), maxPay=scheduledBankPayment(c,start,row)+cents(monthly)+(i===start?cents(once):0);
   interest+=cost;balance=Math.max(0,balance+cost-maxPay);original=cents(row[5]);
   if(!balance)return {months:i-start+1,interest:interest/100,date:row[0]};
  }
@@ -150,7 +154,7 @@ function datedForecast(c,date,monthly,once,bank){
  for(let i=0;i<Math.min(1200,bank?rows.length-start:1200);i++){
   const row=bank?rows[start+i]:null,due=row?row[0]:nextMonthlyDate(first,i);
   const target=!payment&&due.startsWith(month), cost=Math.round(balance*(row?(original?cents(row[2])/original:0):c.rate/1200));
-  const regular=Math.min(balance+cost,cents(row?row[1]:c.payment));
+  const regular=Math.min(balance+cost,row?scheduledBankPayment(c,start,row):cents(c.payment));
   const extra=Math.min(balance+cost-regular,cents(monthly)+(target?cents(once):0));
   balance+=cost-regular-extra;interest+=cost;if(row)original=cents(row[5]);
   if(target)payment={date:due,regular,extra,interest:cost,principal:regular+extra-cost,balance,fee:row?cents(row[4]):0};
