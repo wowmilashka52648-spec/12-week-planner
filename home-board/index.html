@@ -282,19 +282,21 @@ const incomeTotal=m=>centsSum(monthIncome(m),x=>x.a);
 function entriesView(items,kind){
  const all=kind==='income'?model.incomes:model.expenses;
  return items.length?items.map(x=>row('<b>'+esc(x.n)+'</b><br><span class="mini">'+esc(x.c)+' · '+esc(dt(x.date))+'</span>',
- '<div class="entry-tools">'+euros(x.a)+(x.adjustment?'':(kind==='expense'?mark('editCategory:expense:'+all.indexOf(x),'Изменить категорию','category-edit'):'')+mark('removeEntry:'+kind+':'+all.indexOf(x),'Удалить'))+'</div>')).join(''):'<p class="mini fine">За этот месяц пока ничего не записано.</p>';
+ '<div class="entry-tools">'+euros(x.a)+(x.adjustment?'':mark('editCategory:'+kind+':'+all.indexOf(x),'Изменить категорию','category-edit')+mark('removeEntry:'+kind+':'+all.indexOf(x),'Удалить'))+'</div>')).join(''):'<p class="mini fine">За этот месяц пока ничего не записано.</p>';
 }
 function expenseGroupKey(category,adjustment=false){return spendMonth+'|'+(adjustment?'adjustment':'category')+'|'+category}
-function groupedExpenses(items){
+function incomeGroupKey(category){return spendMonth+'|income|'+category}
+function groupedEntries(items,kind='expense'){
+ const income=kind==='income';
  const groups=new Map();
  for(const x of items){
-  const c=x.adjustment?'Скидки и округления по чекам':x.c||'Не разобрано',key=expenseGroupKey(c,!!x.adjustment);
+  const c=!income&&x.adjustment?'Скидки и округления по чекам':x.c||'Не разобрано',key=income?incomeGroupKey(c):expenseGroupKey(c,!!x.adjustment);
   if(!groups.has(key))groups.set(key,{c,key,adjustment:!!x.adjustment,items:[]});
   groups.get(key).items.push(x);
  }
  return [...groups.values()].sort((a,b)=>Number(a.adjustment)-Number(b.adjustment)||
   categoryCompare(a.c,b.c)).map((g)=>
-  '<details class="expense-group" data-exp-group="'+esc(g.key)+'"'+(openExpenseGroups.has(g.key)?' open':'')+'><summary><span class="group-name"><span>'+esc(g.c)+'</span><strong>'+money(centsSum(g.items,x=>x.a))+'</strong></span></summary>'+entriesView(g.items,'expense')+'</details>'
+  '<details class="expense-group" data-exp-group="'+esc(g.key)+'"'+(openExpenseGroups.has(g.key)?' open':'')+'><summary><span class="group-name"><span>'+esc(g.c)+'</span><strong>'+money(centsSum(g.items,x=>x.a))+'</strong></span></summary>'+entriesView(g.items,kind)+'</details>'
  ).join('')||'<p class="mini fine">За этот месяц пока ничего не записано.</p>';
 }
 function render(){
@@ -317,7 +319,7 @@ function render(){
  if(tab==='expenses'){
   const incoming=moneyMode==='income';
   h='<section class="card"><h2>Бюджет</h2><div class="tabs">'+mark('moneyMode:expense','Расходы',!incoming?'selected':'')+mark('moneyMode:income','Доходы',incoming?'selected':'')+'</div><div class="split fine"><div><div class="mini">'+(incoming?'Всего доходов':'Всего расходов')+'</div><strong class="fig">'+money(incoming?incomeTotal(spendMonth):total())+'</strong></div>'+month+'</div><div class="actions">'+(incoming?mark('income','＋ Записать доход','peach'):mark('scan:receipt','＋ Загрузить фото чека','peach')+mark('expense','Внести вручную'))+mark('manageCats:'+moneyMode,'Категории')+mark('backup','Сохранить или загрузить копию')+'</div></section>';
-  h+='<section class="card"><h3>'+(incoming?'История доходов':'История расходов по категориям')+'</h3>'+(incoming?entriesView(monthIncome(spendMonth).sort((a,b)=>b.date.localeCompare(a.date)),'income'):groupedExpenses(exp))+'</section>';
+  h+='<section class="card"><h3>'+(incoming?'История доходов':'История расходов по категориям')+'</h3>'+(incoming?groupedEntries(monthIncome(spendMonth).sort((a,b)=>b.date.localeCompare(a.date)),'income'):groupedEntries(exp))+'</section>';
  }
  if(tab==='review'){
   const ranked=reportCategories(exp).map(c=>[c,centsSum(exp.filter(x=>x.c===c&&!x.adjustment),x=>x.a)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
@@ -820,16 +822,18 @@ function income(){
 }
 function isEntryDate(s){const d=new Date(s+'T12:00:00Z');return /^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(d)&&d.toISOString().slice(0,10)===s}
 function editEntryCategory(kind,i){
- if(!['bill','expense'].includes(kind)||!Number.isInteger(i)||i<0)return;
- const key=kind==='bill'?'bills':'expenses',x=model[key][i];
+ if(!['bill','expense','income'].includes(kind)||!Number.isInteger(i)||i<0)return;
+ const key=kind==='bill'?'bills':kind==='income'?'incomes':'expenses',x=model[key][i];
+ const catKind=kind==='income'?'income':'expense';
  if(!x||x.adjustment)return;
  const resolve=list=>x.id?list.findIndex(y=>y.id===x.id):list[i]&&['n','a','date','due'].every(k=>list[i][k]===x[k])?i:-1;
  dialog('Изменить категорию','<p><b>'+esc(x.n)+'</b> · '+money(x.a)+'</p><form>'+
- cat('category',x.c||'Не разобрано')+'<p class="mini" id="editCategoryStatus" role="status"></p>'+submit('Сохранить категорию')+'</form>',f=>{
+ cat('category',x.c||'Не разобрано',catKind)+'<p class="mini" id="editCategoryStatus" role="status"></p>'+submit('Сохранить категорию')+'</form>',f=>{
   const c=f.elements.category.value,index=resolve(model[key]);
-  if(index<0||(!categories.includes(c)&&c!==x.c)){q('#editCategoryStatus').textContent='Выбери категорию. Если запись изменилась, открой её снова.';return}
+  if(index<0||(!categoryList(catKind).includes(c)&&c!==x.c)){q('#editCategoryStatus').textContent='Выбери категорию. Если запись изменилась, открой её снова.';return}
   if(c===model[key][index].c){close();return}
   if(key==='expenses')openExpenseGroups.add(expenseGroupKey(c));
+  if(key==='incomes')openExpenseGroups.add(incomeGroupKey(c));
   if(commit(d=>{
    const r=d[key][index];r.c=c;
    if(key==='bills'&&r.id&&r.paid){for(const e of d.expenses)if(e.bill===r.id)e.c=c}
